@@ -34,7 +34,7 @@ export const mergeMulti = (text: string, today: Date, model: MultiDraft | null):
     return isValid(parsed) && Math.abs(differenceInCalendarDays(parsed, today)) <= MAX_DATE_DRIFT_DAYS ? d : spokenDate;
   };
 
-  return usable.map((x, i) => ({
+  const items: DraftItem[] = usable.map((x, i) => ({
     id: `i${i}`,
     item: x.item,
     amount: takeAmount(x.amount),
@@ -43,6 +43,15 @@ export const mergeMulti = (text: string, today: Date, model: MultiDraft | null):
     categoryHint: x.categoryHint,
     sharesAmountWith: x.sharesAmountWith != null && x.sharesAmountWith < usable.length && x.sharesAmountWith !== i ? `i${x.sharesAmountWith}` : null,
   }));
+
+  // The model sometimes drops an amount said before the item ("150 was milk"). Borrow it from the rule split.
+  const rules = segmentRules(text, today);
+  for (const x of items) {
+    if (x.amount != null || x.sharesAmountWith || !x.item) continue;
+    const match = rules.find((r) => r.item?.toLowerCase() === x.item!.toLowerCase() && r.amount != null);
+    if (match) x.amount = takeAmount(match.amount);
+  }
+  return items;
 };
 
 const label = (x: DraftItem) => x.item ?? x.merchant ?? 'that';

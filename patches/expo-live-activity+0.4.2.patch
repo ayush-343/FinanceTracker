@@ -1,0 +1,19 @@
+diff --git a/node_modules/expo-live-activity/ios/ExpoLiveActivityModule.swift b/node_modules/expo-live-activity/ios/ExpoLiveActivityModule.swift
+index 6fdf9f5..3330fde 100644
+--- a/node_modules/expo-live-activity/ios/ExpoLiveActivityModule.swift
++++ b/node_modules/expo-live-activity/ios/ExpoLiveActivityModule.swift
+@@ -205,6 +205,14 @@ public class ExpoLiveActivityModule: Module {
+ 
+     Events("onTokenReceived", "onPushToStartTokenReceived", "onStateChange")
+ 
++    // Ends every activity this app has, including ones left behind by a previous launch.
++    Function("endAllActivities") {
++      guard #available(iOS 16.2, *) else { return }
++      for activity in Activity<LiveActivityAttributes>.activities {
++        Task { await activity.end(nil, dismissalPolicy: .immediate) }
++      }
++    }
++
+     Function("startActivity") {
+       (state: LiveActivityState, maybeConfig: LiveActivityConfig?) -> String in
+       guard #available(iOS 16.2, *) else { throw UnsupportedOSException("16.2") }

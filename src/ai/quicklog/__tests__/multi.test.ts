@@ -21,8 +21,11 @@ const model = (rows: [string | null, number | null][]): MultiDraft => ({
 });
 
 describe('mergeMulti', () => {
-  it('drops model amounts that were not spoken', () => {
-    expect(mergeMulti('tea 20', TODAY, model([['tea', 30]]))[0].amount).toBeNull();
+  it('replaces a model amount that was not spoken with the spoken one', () => {
+    expect(mergeMulti('tea 20', TODAY, model([['tea', 30]]))[0].amount).toBe(20);
+  });
+  it('never invents an amount when none was spoken for that item', () => {
+    expect(mergeMulti('tea and coffee 20', TODAY, model([['tea', 30], ['coffee', 20]])).map((x) => x.amount)).toEqual([null, 20]);
   });
   it('a repeated spoken amount can be used twice', () => {
     expect(mergeMulti('tea 20 and coffee 20', TODAY, model([['tea', 20], ['coffee', 20]])).map((x) => x.amount)).toEqual([20, 20]);
@@ -30,6 +33,12 @@ describe('mergeMulti', () => {
   it('an amount spoken once cannot be used twice', () => {
     expect(mergeMulti('tea 20 and coffee', TODAY, model([['tea', 20], ['coffee', 20]])).map((x) => x.amount)).toEqual([20, null]);
   });
+  it('fills an amount the model left out from the rule split ("150 was milk")', () => {
+    const text = '150 was milk and then I had a beer which was 270 and then I had a dinner which was 190';
+    expect(mergeMulti(text, TODAY, model([['milk', null], ['beer', 270], ['dinner', 190]])).map((x) => [x.item, x.amount]))
+      .toEqual([['milk', 150], ['beer', 270], ['dinner', 190]]);
+  });
+
   it('drops empty model items', () => {
     expect(mergeMulti('tea 20', TODAY, model([['tea', 20], [null, null]]))).toHaveLength(1);
   });

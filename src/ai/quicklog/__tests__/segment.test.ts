@@ -39,6 +39,11 @@ describe('segmentRules', () => {
       .toEqual([['pasta', 200], ['cab', 400]]);
   });
 
+  it('amount said before the item ("150 was milk")', () => {
+    expect(segmentRules('150 was milk and then I had a beer which was 270 and then I had a dinner which was 190', TODAY).map((x) => [x.item, x.amount]))
+      .toEqual([['milk', 150], ['beer', 270], ['dinner', 190]]);
+  });
+
   it('repeated amounts each stay on their own item', () => {
     expect(segmentRules('tea 20 and coffee 20', TODAY).map((x) => [x.item, x.amount])).toEqual([['tea', 20], ['coffee', 20]]);
   });

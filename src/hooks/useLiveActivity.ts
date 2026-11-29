@@ -1,8 +1,14 @@
 import { useEffect, useRef } from 'react';
 import { Platform } from 'react-native';
 import * as LiveActivity from 'expo-live-activity';
+import { requireOptionalNativeModule } from 'expo';
 import type { ConvState } from '../voice/conversation';
 import { liveActivityText } from '../voice/liveActivity';
+
+/** Patched into expo-live-activity (patches/): ends every activity, including orphans from earlier launches. */
+const endAll = () => {
+  try { requireOptionalNativeModule<{ endAllActivities(): void }>('ExpoLiveActivity')?.endAllActivities(); } catch { /* not available */ }
+};
 
 const CONFIG: LiveActivity.LiveActivityConfig = {
   backgroundColor: '#141A17',
@@ -21,11 +27,12 @@ export const useLiveActivity = (state: ConvState, symbol: string) => {
     if (Platform.OS !== 'ios' || !text) return;
     try {
       if (state.phase === 'review') {
-        if (id.current) LiveActivity.stopActivity(id.current, text);
+        endAll();
         id.current = null;
       } else if (id.current) {
         LiveActivity.updateActivity(id.current, text);
       } else {
+        endAll(); // only ever one: clear anything left over before starting
         id.current = LiveActivity.startActivity(text, CONFIG) ?? null;
       }
     } catch (e) {
@@ -35,8 +42,5 @@ export const useLiveActivity = (state: ConvState, symbol: string) => {
   }, [key, state.phase]);
 
   // Leaving the screen mid-conversation ends the activity.
-  useEffect(() => () => {
-    if (!id.current) return;
-    try { LiveActivity.stopActivity(id.current, { title: 'Stopped', subtitle: 'Nothing was saved' }); } catch { /* ignore */ }
-  }, []);
+  useEffect(() => () => { if (id.current) endAll(); }, []);
 };
