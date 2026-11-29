@@ -20,7 +20,8 @@ const STOPWORDS = new Set([
   'bought', 'buy', 'spent', 'spend', 'paid', 'pay', 'cost', 'costs', 'ordered', 'order',
   'for', 'on', 'of', 'a', 'an', 'the', 'and', 'then', 'also', 'which', 'who', 'while', 'when', 'after', 'before',
   'coming', 'going', 'back', 'home', 'way', 'with', 'in', 'at', 'from', 'to', 'here', 'some', 'just', 'so', 'like',
-  'um', 'uh', 'okay', 'ok', 'around', 'about', 'only', 'rs', 'rupees', 'rupee', 'inr', 'bucks',
+  'um', 'uh', 'okay', 'ok', 'around', 'about', 'only', 'approximately', 'roughly', 'nearly', 'almost', 'something',
+  'next', 'first', 'later', 'finally', 'last', 'again', 'rs', 'rupees', 'rupee', 'inr', 'bucks',
   'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten',
 ]);
 
@@ -126,7 +127,7 @@ const splitAnd = (clause: string): string[] => {
 export const segmentRules = (text: string, today: Date): DraftItem[] => {
   const { date, rest } = extractDate(text, today);
   const pieces = rest
-    .split(/[,.;!?]|\band then\b|\balso\b|\bthen\b/i)
+    .split(/[,.;!?]|\band then\b|\balso\b|\bthen\b|\bnext\b|\bafter that\b/i)
     .flatMap(splitAnd)
     .filter((p) => p.trim());
 

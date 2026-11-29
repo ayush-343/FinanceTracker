@@ -361,7 +361,7 @@ export default function LogSheet() {
               style={{ fontSize: 20, fontWeight: '600', minHeight: 60 }}
               action={dictation.available ? {
                 label: dictation.listening ? 'Stop dictation' : 'Speak',
-                onPress: () => { if (dictation.listening) { dictation.stop(); refine(); } else { setUsedMic(true); dictation.start(); } },
+                onPress: () => { if (dictation.listening) { dictation.stop(); } else { setUsedMic(true); setCards([]); conv.start(); } },
                 icon: <Symbol name={dictation.listening ? 'stop.fill' : 'mic.fill'} fallback={dictation.listening ? 'square' : 'mic'} color={c.onAction} />,
               } : undefined}
             />

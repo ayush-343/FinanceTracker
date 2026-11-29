@@ -18,15 +18,19 @@ export const useVoiceConversation = (mic: Mic, getDeps: () => Promise<QuickLogDe
   const gotFinal = useRef(false);
   const hearing = () => phase.current === 'listening' || phase.current === 'answering';
 
+  const latest = useRef('');
   useSpeechRecognitionEvent('result', (event) => {
-    if (!event.isFinal || !hearing()) return;
+    if (!hearing()) return;
+    latest.current = event.results[0]?.transcript ?? '';
+    if (!event.isFinal) return;
     gotFinal.current = true;
-    dispatch({ type: 'heard', text: event.results[0]?.transcript ?? '' });
+    dispatch({ type: 'heard', text: latest.current });
   });
-  // Silence, a recognition error, or an end without a final result: move on instead of hanging.
+  // Stopped by hand or by silence without a final result: use what was heard so far; nothing heard → move on.
   useSpeechRecognitionEvent('end', () => {
-    if (!gotFinal.current && hearing()) dispatch({ type: 'error' });
+    if (!gotFinal.current && hearing()) dispatch(latest.current.trim() ? { type: 'heard', text: latest.current } : { type: 'error' });
     gotFinal.current = false;
+    latest.current = '';
   });
 
   useEffect(() => {

@@ -34,6 +34,11 @@ describe('segmentRules', () => {
     expect(segmentRules('milk 25 and bread and eggs', TODAY).map((x) => [x.item, x.amount])).toEqual([['milk', 25], ['bread', null], ['eggs', null]]);
   });
 
+  it('handles "around" and "next" from real speech', () => {
+    expect(segmentRules('I had pasta which was around 200 and then next I had a cab which was around 400', TODAY).map((x) => [x.item, x.amount]))
+      .toEqual([['pasta', 200], ['cab', 400]]);
+  });
+
   it('repeated amounts each stay on their own item', () => {
     expect(segmentRules('tea 20 and coffee 20', TODAY).map((x) => [x.item, x.amount])).toEqual([['tea', 20], ['coffee', 20]]);
   });
