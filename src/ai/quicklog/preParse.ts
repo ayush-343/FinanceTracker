@@ -14,12 +14,12 @@ const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', '
 const MONTH_RE = '(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*';
 const FILLERS = new Set(['for', 'on', 'spent', 'paid', 'bought', 'a', 'an', 'the', 'and', 'of']);
 
-const AMOUNT_RE = /(?:₹|\brs\.?|\binr|\$|\busd)?\s*(\d{1,3}(?:,\d{2,3})+|\d+)(?:\.(\d+))?\s*(k)?\b/gi;
+export const AMOUNT_RE = /(?:₹|\brs\.?|\binr|\$|\busd)?\s*(\d{1,3}(?:,\d{2,3})+|\d+)(?:\.(\d+))?\s*(k)?\b/gi;
 
 const isoDay = (d: Date) => format(d, 'yyyy-MM-dd');
 
 /** Resolves a date phrase, returning the date and the text with that phrase removed. */
-const extractDate = (text: string, today: Date): { date: string; rest: string; found?: boolean } => {
+export const extractDate = (text: string, today: Date): { date: string; rest: string; found?: boolean } => {
   const lower = text.toLowerCase();
   const fixed: [RegExp, number][] = [
     [/\bday before yesterday\b/, 2],
