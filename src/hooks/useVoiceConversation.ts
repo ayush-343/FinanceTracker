@@ -1,6 +1,6 @@
 import { useEffect, useReducer, useRef } from 'react';
 import * as Speech from 'expo-speech';
-import { useSpeechRecognitionEvent } from 'expo-speech-recognition';
+import { speechEvents } from '../voice/speechEvents';
 import { parseQuickLogMulti } from '../ai/quicklog/multi';
 import { QuickLogDeps } from '../ai/quicklog/parse';
 import { initialConv, reduce } from '../voice/conversation';
@@ -19,19 +19,24 @@ export const useVoiceConversation = (mic: Mic, getDeps: () => Promise<QuickLogDe
   const hearing = () => phase.current === 'listening' || phase.current === 'answering';
 
   const latest = useRef('');
-  useSpeechRecognitionEvent('result', (event) => {
-    if (!hearing()) return;
-    latest.current = event.results[0]?.transcript ?? '';
-    if (!event.isFinal) return;
-    gotFinal.current = true;
-    dispatch({ type: 'heard', text: latest.current });
-  });
-  // Stopped by hand or by silence without a final result: use what was heard so far; nothing heard → move on.
-  useSpeechRecognitionEvent('end', () => {
-    if (!gotFinal.current && hearing()) dispatch(latest.current.trim() ? { type: 'heard', text: latest.current } : { type: 'error' });
-    gotFinal.current = false;
-    latest.current = '';
-  });
+  // Apple's recognizer and Whisper both publish here.
+  useEffect(() => {
+    const offResult = speechEvents.onResult((text, isFinal) => {
+      if (!hearing()) return;
+      latest.current = text;
+      if (!isFinal) return;
+      gotFinal.current = true;
+      dispatch({ type: 'heard', text });
+    });
+    // Stopped by hand or by silence without a final result: use what was heard so far; nothing heard → move on.
+    const offEnd = speechEvents.onEnd(() => {
+      if (!gotFinal.current && hearing()) dispatch(latest.current.trim() ? { type: 'heard', text: latest.current } : { type: 'error' });
+      gotFinal.current = false;
+      latest.current = '';
+    });
+    return () => { offResult(); offEnd(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     if (state.phase === 'thinking') {

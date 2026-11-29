@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from 'expo-speech-recognition';
+import { speechEvents } from '../voice/speechEvents';
 
 /** On-device dictation. `available` is false when permission is denied or on-device recognition isn't supported. */
 export const useDictation = () => {
@@ -17,8 +18,12 @@ export const useDictation = () => {
   }, []);
 
   useSpeechRecognitionEvent('start', () => setListening(true));
-  useSpeechRecognitionEvent('end', () => setListening(false));
-  useSpeechRecognitionEvent('result', (event) => setTranscript(event.results[0]?.transcript ?? ''));
+  useSpeechRecognitionEvent('end', () => { setListening(false); speechEvents.emitEnd(); });
+  useSpeechRecognitionEvent('result', (event) => {
+    const text = event.results[0]?.transcript ?? '';
+    setTranscript(text);
+    speechEvents.emitResult(text, event.isFinal);
+  });
   useSpeechRecognitionEvent('error', (event) => {
     setListening(false);
     if (event.error !== 'aborted' && event.error !== 'no-speech') setError(event.message || 'Dictation stopped.');

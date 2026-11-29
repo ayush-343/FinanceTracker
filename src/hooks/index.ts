@@ -8,3 +8,5 @@ export { useAiAvailable } from './useAiAvailable';
 export { useForecast } from './useForecast';
 export { useVoiceConversation } from './useVoiceConversation';
 export { useLiveActivity } from './useLiveActivity';
+export { useSpeech } from './useSpeech';
+export { useWhisperStatus } from './useWhisperStatus';

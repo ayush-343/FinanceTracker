@@ -5,7 +5,8 @@ import { useFocusEffect } from '@react-navigation/native';
 import * as Notifications from 'expo-notifications';
 import Constants from 'expo-constants';
 import { Screen, Card, SettingsRow, useKolam, type, space } from '../../src/ui';
-import { useAiStatus, useBiometricAuth, useCurrency, useHaptics } from '../../src/hooks';
+import { useAiStatus, useBiometricAuth, useCurrency, useHaptics, useWhisperStatus } from '../../src/hooks';
+import { WHISPER_SIZE_MB } from '../../src/voice/whisperModel';
 import { useBudgetStore, useSettingsStore } from '../../src/store';
 import { CURRENCIES } from '../../src/constants';
 import { clearCategoryMemory, getCategories, updateCategory } from '../../src/database';
@@ -30,6 +31,7 @@ export default function YouScreen() {
   const { formatWhole, format: money } = useCurrency();
   const { light, success } = useHaptics();
   const ai = useAiStatus();
+  const whisper = useWhisperStatus();
   const { isAvailable: biometricAvailable, biometricType } = useBiometricAuth();
   const {
     currency, budgetPeriod, darkMode, isBiometricEnabled, geminiApiKey, digestEnabled, alertsEnabled,
@@ -105,6 +107,20 @@ export default function YouScreen() {
     ]);
   };
 
+  const manageWhisper = () => {
+    if (whisper.state === 'downloading') return;
+    if (whisper.state === 'ready') {
+      Alert.alert('Delete the voice model?', `Frees ${WHISPER_SIZE_MB} MB. Voice logging goes back to Apple's recognizer.`, [
+        { text: 'Cancel', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: () => whisper.remove() },
+      ]);
+      return;
+    }
+    Alert.alert('Download better voice recognition?', `Whisper, ${WHISPER_SIZE_MB} MB, downloaded once from Hugging Face. Wi-Fi recommended. It then runs offline on this phone and understands Indian English and Hindi words better.`, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Download', onPress: () => whisper.download().then(success).catch(() => Alert.alert('Download failed', 'Check your connection and try again.')) },
+    ]);
+  };
+
   const editGeminiKey = () => Alert.prompt(
     'Gemini API key',
     'Used only for receipt scanning. Receipt photos are sent to Google when you scan. Leave empty to remove.',
@@ -174,6 +190,9 @@ export default function YouScreen() {
         <SettingsRow icon="arrow.down.circle" fallback="download" title="Local model"
           subtitle={ai.localState === 'downloading' ? `Downloading ${ai.progress}%` : ai.localState === 'ready' ? `${ai.model.label} · on this phone · tap to delete` : `${ai.model.label} · ${ai.model.sizeMB} MB · tap to download`}
           onPress={manageLocalModel} />
+        <SettingsRow icon="waveform" fallback="mic" title="Voice recognition"
+          subtitle={whisper.state === 'downloading' ? `Downloading ${whisper.progress}%` : whisper.state === 'ready' ? 'Whisper · on this phone · tap to delete' : `Apple · tap to download Whisper (${WHISPER_SIZE_MB} MB)`}
+          onPress={manageWhisper} />
         <SettingsRow icon="key" fallback="key" title="Gemini key for receipts" subtitle={geminiApiKey ? 'Set · receipt photos go to Google' : 'Not set · receipt photos go to Google'} onPress={editGeminiKey} />
         <SettingsRow icon="arrow.counterclockwise" fallback="rotate-ccw" title="Clear learned categories" subtitle="Forget what the app learned from you" onPress={clearLearned} last />
       </Card>

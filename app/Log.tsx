@@ -7,7 +7,7 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 import * as Haptics from 'expo-haptics';
 import { format, parseISO, subDays, subMonths } from 'date-fns';
 import { Card, Chip, Hatch, KButton, PillInput, Symbol, useKolam, hueMap, type, space, radii } from '../src/ui';
-import { useCurrency, useDictation, useLiveActivity, useVoiceConversation } from '../src/hooks';
+import { useCurrency, useLiveActivity, useSpeech, useVoiceConversation } from '../src/hooks';
 import { useBudgetStore, useSettingsStore } from '../src/store';
 import {
   createItem, deleteTransaction, getCategories, getItems, getSubcategories, getTransactionById, learnCategory, loadCategoryMemory, loadDrawnDays,
@@ -42,7 +42,7 @@ export default function LogSheet() {
   const { format: money, symbol } = useCurrency();
   const { addTransaction } = useBudgetStore();
   const { aiEngine, localModelId, currency } = useSettingsStore();
-  const dictation = useDictation();
+  const dictation = useSpeech();
   const voiceMode = params.voice === '1';
   const scanner = useReceiptScanner();
 
