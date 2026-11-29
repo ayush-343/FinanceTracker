@@ -7,7 +7,7 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 import * as Haptics from 'expo-haptics';
 import { format, parseISO, subDays, subMonths } from 'date-fns';
 import { Card, Chip, Hatch, KButton, PillInput, Symbol, useKolam, hueMap, type, space, radii } from '../src/ui';
-import { useCurrency, useDictation, useVoiceConversation } from '../src/hooks';
+import { useCurrency, useDictation, useLiveActivity, useVoiceConversation } from '../src/hooks';
 import { useBudgetStore, useSettingsStore } from '../src/store';
 import {
   createItem, deleteTransaction, getCategories, getItems, getSubcategories, getTransactionById, learnCategory, loadCategoryMemory, loadDrawnDays,
@@ -99,6 +99,7 @@ export default function LogSheet() {
     currency,
     categoryNames: categories.map((x) => x.name),
   }));
+  useLiveActivity(conv.state, symbol);
 
   React.useEffect(() => {
     Promise.all([getCategories(), loadCategoryMemory(), loadKnownItems(), loadDrawnDays(iso(subMonths(new Date(), 2)), todayISO)])

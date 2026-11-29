@@ -50,6 +50,7 @@
         }
       ],
       "expo-notifications",
+      "expo-live-activity",
       "@bacons/apple-targets"
     ],
     "extra": {

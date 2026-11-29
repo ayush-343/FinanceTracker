@@ -7,3 +7,4 @@ export { useDictation } from './useDictation';
 export { useAiAvailable } from './useAiAvailable';
 export { useForecast } from './useForecast';
 export { useVoiceConversation } from './useVoiceConversation';
+export { useLiveActivity } from './useLiveActivity';
