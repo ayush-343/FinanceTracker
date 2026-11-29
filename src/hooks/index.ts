@@ -6,3 +6,4 @@ export { useAiStatus } from './useAiStatus';
 export { useDictation } from './useDictation';
 export { useAiAvailable } from './useAiAvailable';
 export { useForecast } from './useForecast';
+export { useVoiceConversation } from './useVoiceConversation';

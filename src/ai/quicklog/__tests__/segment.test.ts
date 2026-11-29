@@ -30,6 +30,10 @@ describe('segmentRules', () => {
     ]);
   });
 
+  it('does not merge unpriced items joined by and', () => {
+    expect(segmentRules('milk 25 and bread and eggs', TODAY).map((x) => [x.item, x.amount])).toEqual([['milk', 25], ['bread', null], ['eggs', null]]);
+  });
+
   it('repeated amounts each stay on their own item', () => {
     expect(segmentRules('tea 20 and coffee 20', TODAY).map((x) => [x.item, x.amount])).toEqual([['tea', 20], ['coffee', 20]]);
   });

@@ -110,14 +110,13 @@ const itemsInPiece = (piece: string): Partial[] => {
 
 const hasContent = (s: string) => cleanItemName(s) !== null || findAmounts(s).length > 0;
 
-/** Splits "and" only when both sides name or price something ("tea 20 and coffee 20", not "salt and pepper 40"). */
+/** Splits "and" when both sides name or price something. An unpriced side then gets its own "how much?" question rather than being merged. */
 const splitAnd = (clause: string): string[] => {
   const sides = clause.split(/\band\b/i);
   const out: string[] = [sides[0]];
   for (const side of sides.slice(1)) {
     const prev = out[out.length - 1];
-    if (hasContent(side) && findAmounts(prev).length && hasContent(prev)) out.push(side);
-    else if (hasContent(side) && !findAmounts(side).length && findAmounts(prev).length) out.push(side);
+    if (hasContent(side) && hasContent(prev)) out.push(side);
     else out[out.length - 1] = `${prev} and ${side}`;
   }
   return out;
