@@ -18,7 +18,8 @@
       "bundleIdentifier": "com.financetracker.ayush.app",
       "infoPlist": {
         "UIViewControllerBasedStatusBarAppearance": false
-      }
+      },
+      "appleTeamId": "9RKSK94AY4"
     },
     "android": {
       "adaptiveIcon": {
