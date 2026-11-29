@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useSettingsStore } from '../store/settingsStore';
-import { appleEngine } from '../ai/engines/apple';
+import { appleAvailability, appleReason } from '../ai/engines/apple';
 import { downloadLocalModel, deleteLocalModel, findLocalModel, isLocalModelDownloaded } from '../ai/models';
 
 export type LocalModelState = 'missing' | 'downloading' | 'ready';
@@ -8,12 +8,12 @@ export type LocalModelState = 'missing' | 'downloading' | 'ready';
 /** Live status of on-device AI for the Settings screen: which engine will run, and the local model's download state. */
 export const useAiStatus = () => {
   const { aiEngine, localModelId } = useSettingsStore();
-  const [appleReady, setAppleReady] = useState(false);
+  const [appleState, setAppleState] = useState('unknown');
   const [localState, setLocalState] = useState<LocalModelState>('missing');
   const [progress, setProgress] = useState(0);
 
   const refresh = useCallback(async () => {
-    setAppleReady(await appleEngine.isReady());
+    setAppleState(await appleAvailability());
     setLocalState((await isLocalModelDownloaded(localModelId)) ? 'ready' : 'missing');
   }, [localModelId]);
 
@@ -37,11 +37,13 @@ export const useAiStatus = () => {
     setLocalState('missing');
   };
 
+  const appleReady = appleState === 'available';
   const model = findLocalModel(localModelId);
   const active =
     aiEngine === 'off' ? 'Off'
     : (aiEngine === 'apple' || aiEngine === 'auto') && appleReady ? 'Apple Intelligence · ready'
     : (aiEngine === 'local' || aiEngine === 'auto') && localState === 'ready' ? `${model.label} · ready`
+    : aiEngine === 'apple' ? `Apple Intelligence unavailable · ${appleReason(appleState)}`
     : 'Not available · rule-based only';
 
   return { aiEngine, model, appleReady, localState, progress, active, download, remove };
