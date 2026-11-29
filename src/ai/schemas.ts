@@ -12,3 +12,19 @@ export const DraftTransactionSchema = z.object({
 });
 
 export type DraftTransaction = z.infer<typeof DraftTransactionSchema>;
+
+/** What the language model may return for a note with several purchases. */
+export const MultiDraftSchema = z.object({
+  items: z.array(
+    z.object({
+      item: optionalText,
+      amount: z.number().positive().nullable().catch(null).default(null),
+      merchant: optionalText,
+      date: z.string().nullable().catch(null).default(null),
+      categoryHint: optionalText,
+      sharesAmountWith: z.number().int().nonnegative().nullable().catch(null).default(null),
+    }),
+  ).default([]),
+});
+
+export type MultiDraft = z.infer<typeof MultiDraftSchema>;
