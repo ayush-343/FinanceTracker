@@ -6,7 +6,7 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 import * as Haptics from 'expo-haptics';
 import { format, parseISO, subDays, subMonths } from 'date-fns';
 import { Card, Chip, Hatch, KButton, PillInput, Symbol, useKolam, hueMap, type, space, radii } from '../src/ui';
-import { useCurrency, useDictation } from '../src/hooks';
+import { useCurrency, useDictation, useVoiceConversation } from '../src/hooks';
 import { useBudgetStore, useSettingsStore } from '../src/store';
 import {
   createItem, deleteTransaction, getCategories, getItems, getSubcategories, getTransactionById, learnCategory, loadCategoryMemory, loadDrawnDays,
@@ -23,6 +23,8 @@ import { ScanningModal } from '../src/components/ScanningModal';
 import { BarcodeScannerModal } from '../src/components/BarcodeScannerModal';
 import { applyParse, Draft, emptyDraft, parseAmountInput, saveLabel, Touched } from '../src/log/draft';
 import { Category, Subcategory, TransactionSource } from '../src/types';
+import { ItemCard, toCards } from '../src/log/multi';
+import { VoiceItemCards } from '../src/components/VoiceItemCards';
 
 type Params = {
   voice?: string; categoryId?: string; subcategoryId?: string; itemName?: string; amount?: string;
@@ -40,6 +42,7 @@ export default function LogSheet() {
   const { addTransaction } = useBudgetStore();
   const { aiEngine, localModelId, currency } = useSettingsStore();
   const dictation = useDictation();
+  const voiceMode = params.voice === '1';
   const scanner = useReceiptScanner();
 
   const todayISO = iso(new Date());
@@ -70,6 +73,7 @@ export default function LogSheet() {
   const editingId = params.transactionId ? Number(params.transactionId) : null;
   const originalCategory = React.useRef<number | null>(null);
   const originalLabel = React.useRef('');
+  const [cards, setCards] = React.useState<ItemCard[]>([]);
 
   // Edit mode: load the purchase into the card; every field counts as the user's own.
   React.useEffect(() => {
@@ -88,6 +92,12 @@ export default function LogSheet() {
 
   const hues = hueMap(categories.map((x) => x.id), isDark);
   const validIds = React.useMemo(() => new Set(categories.map((x) => x.id)), [categories]);
+  const conv = useVoiceConversation(dictation, async () => ({
+    engine: await getEngine(aiEngine, localModelId).catch(() => null),
+    today: new Date(),
+    currency,
+    categoryNames: categories.map((x) => x.name),
+  }));
 
   React.useEffect(() => {
     Promise.all([getCategories(), loadCategoryMemory(), loadKnownItems(), loadDrawnDays(iso(subMonths(new Date(), 2)), todayISO)])
@@ -104,12 +114,23 @@ export default function LogSheet() {
   React.useEffect(() => {
     if (params.voice === '1' && dictation.available && !autoStarted.current) {
       autoStarted.current = true;
-      dictation.start();
+      conv.start();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params.voice, dictation.available]);
 
-  React.useEffect(() => { if (dictation.transcript) onSentence(dictation.transcript); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [dictation.transcript]);
+  // Spoken answers to the app's questions are not purchase sentences: only the first utterance fills the form.
+  const answering = conv.state.phase === 'thinking' || conv.state.phase === 'asking' || conv.state.phase === 'answering';
+  React.useEffect(() => { if (dictation.transcript && !answering) onSentence(dictation.transcript); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [dictation.transcript]);
+
+  // Conversation finished: several purchases become cards; a single one fills today's form.
+  React.useEffect(() => {
+    if (conv.state.phase !== 'review') return;
+    const items = conv.state.items;
+    if (items.length > 1) setCards((prev) => toCards(items, { categories, memory, validIds }, prev));
+    else if (items.length === 1) setDraft((d) => applyParse(d, items[0], touched));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [conv.state.phase, conv.state.items]);
 
   /** Rule-based read on every change: instant, offline, never touches fields edited by hand. */
   const onSentence = (text: string) => {
@@ -233,6 +254,37 @@ export default function LogSheet() {
     }
   };
 
+  const editCard = (key: string, patch: Partial<Draft>, mark: keyof Touched) =>
+    setCards((all) => all.map((x) => (x.key === key ? { ...x, draft: { ...x.draft, ...patch }, touched: { ...x.touched, [mark]: true } } : x)));
+
+  /** Saves each card in turn; a saved card leaves the list, so a failure part-way never saves one twice. */
+  const saveAll = async () => {
+    setSaving(true);
+    try {
+      for (const card of cards) {
+        const amt = parseAmountInput(card.draft.amount);
+        if (!amt || !card.draft.categoryId) continue;
+        const label = (card.draft.what || card.draft.merchant || '').trim();
+        await addTransaction({
+          category_id: card.draft.categoryId,
+          subcategory_id: card.draft.subcategoryId ?? undefined,
+          amount: amt,
+          date: card.draft.date,
+          notes: label,
+          merchant: card.draft.merchant,
+          source: 'voice',
+        });
+        setCards((all) => all.filter((x) => x.key !== card.key));
+        if (label) await learnCategory(label, card.draft.categoryId, card.draft.subcategoryId);
+      }
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      router.back();
+    } catch (e) {
+      console.warn('[Log] save all failed:', e);
+      setSaving(false);
+    }
+  };
+
   const confirmDelete = () => {
     if (!editingId) return;
     Alert.alert('Delete this purchase?', 'It will be removed from your history and totals. This cannot be undone.', [
@@ -296,13 +348,31 @@ export default function LogSheet() {
               } : undefined}
             />
             <Text maxFontSizeMultiplier={2} style={[type.caption, { color: c.muted, marginTop: space.sm, marginLeft: space.xs }]}>
-              {dictation.listening ? 'Listening… tap stop when you’re done.'
+              {conv.state.current && (conv.state.phase === 'asking' || conv.state.phase === 'answering') ? conv.state.current.text
+                : conv.state.phase === 'thinking' ? 'Splitting what you said…'
+                : dictation.listening ? 'Listening… tap stop when you’re done.'
                 : refining ? 'Reading on this phone…'
                 : dictation.error ?? 'Read on this phone. You check everything before it saves.'}
             </Text>
+            {answering ? (
+              <KButton title="Done talking" variant="ghost" onPress={conv.finish} style={{ marginTop: space.sm }} />
+            ) : null}
           </View>
           )}
 
+          {cards.length > 0 ? (
+            <VoiceItemCards
+              cards={cards}
+              categories={categories}
+              hues={hues}
+              symbol={symbol}
+              saving={saving}
+              onChange={editCard}
+              onRemove={(key) => setCards((all) => all.filter((x) => x.key !== key))}
+              onSaveAll={saveAll}
+            />
+          ) : (
+          <>
           <Card style={{ marginTop: editingId ? space.xs : space.lg }}>
             <View style={styles.amountRow}>
               <Text maxFontSizeMultiplier={2} style={[type.caption, { color: c.muted }]}>Amount</Text>
@@ -405,6 +475,8 @@ export default function LogSheet() {
             ) : null}
             {editingId ? <KButton title="Delete purchase" variant="ghost" onPress={confirmDelete} style={{ marginTop: space.sm }} /> : null}
           </View>
+          </>
+          )}
         </ScrollView>
       </KeyboardAvoidingView>
 
