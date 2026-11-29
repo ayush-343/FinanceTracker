@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, TextInput, Pressable, ScrollView, StyleSheet, KeyboardAvoidingView, Platform, Alert } from 'react-native';
+import { View, Text, TextInput, Pressable, ScrollView, StyleSheet, KeyboardAvoidingView, Platform, Alert, Linking } from 'react-native';
+import { useIsFocused } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import DateTimePicker from '@react-native-community/datetimepicker';
@@ -118,6 +119,23 @@ export default function LogSheet() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params.voice, dictation.available]);
+
+  // Lock-screen widget tapped while this screen is already open: listen again, unless a newer Log screen took over.
+  const focused = React.useRef(true);
+  focused.current = useIsFocused();
+  React.useEffect(() => {
+    const sub = Linking.addEventListener('url', ({ url }) => {
+      if (!url.includes('voice=1')) return;
+      setTimeout(() => {
+        const phase = conv.state.phase;
+        if (focused.current && !dictation.listening && (phase === 'idle' || phase === 'review') && cards.length === 0) {
+          setUsedMic(true);
+          conv.start();
+        }
+      }, 300);
+    });
+    return () => sub.remove();
+  }, [conv, dictation.listening, cards.length]);
 
   // Spoken answers to the app's questions are not purchase sentences: only the first utterance fills the form.
   const answering = conv.state.phase === 'thinking' || conv.state.phase === 'asking' || conv.state.phase === 'answering';

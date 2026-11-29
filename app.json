@@ -48,7 +48,8 @@
           "speechRecognitionPermission": "Used to turn your words into a transaction on this device."
         }
       ],
-      "expo-notifications"
+      "expo-notifications",
+      "@bacons/apple-targets"
     ],
     "extra": {
       "eas": {

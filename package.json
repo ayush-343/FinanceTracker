@@ -69,6 +69,7 @@
     "zustand": "^5.0.10"
   },
   "devDependencies": {
+    "@bacons/apple-targets": "^5.0.0",
     "@types/jest": "29.5.14",
     "@types/react": "19.1.17",
     "@types/sql.js": "^1.16.1",
